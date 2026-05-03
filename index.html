@@ -1,0 +1,736 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ณัชชาการพยาบาลและการผดุงครรภ์</title>
+    
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    
+    <style>
+        body { font-family: 'Sarabun', sans-serif; background-color: #f9fafb; }
+        
+        @media print {
+            body * { visibility: hidden; }
+            .printable-active, .printable-active * { visibility: visible; }
+            .printable-active { position: absolute; left: 0; top: 0; width: 100%; padding: 20px; }
+            .print-hide { display: none !important; }
+        }
+    </style>
+</head>
+<body class="flex h-screen overflow-hidden">
+
+    <!-- ================= หน้าต่าง Login ================= -->
+    <div id="loginScreen" class="fixed inset-0 bg-emerald-900 flex items-center justify-center z-50 transition-opacity duration-300">
+        <div class="bg-white p-8 rounded-2xl shadow-2xl w-96 text-center">
+            <div class="w-24 h-24 mx-auto bg-white rounded-full flex items-center justify-center mb-4 shadow-md overflow-hidden border-4 border-emerald-600">
+                <img src="https://img1.pic.in.th/images/ChatGP_Thanatcha.png" alt="Logo" class="w-full h-full object-cover">
+            </div>
+            <h2 class="text-2xl font-bold text-emerald-800 mb-1">ณัชชาการพยาบาล</h2>
+            <p class="text-sm text-gray-500 mb-6">กรุณาเข้าสู่ระบบเพื่อใช้งาน</p>
+            
+            <div class="space-y-4 text-left">
+                <div>
+                    <label class="block text-sm font-semibold mb-1">ชื่อผู้ใช้ (Username)</label>
+                    <input type="text" id="loginUser" class="w-full border p-3 rounded-lg bg-gray-50" placeholder="admin หรือ nurse">
+                </div>
+                <div>
+                    <label class="block text-sm font-semibold mb-1">รหัสผ่าน (Password)</label>
+                    <input type="password" id="loginPass" class="w-full border p-3 rounded-lg bg-gray-50" placeholder="123">
+                </div>
+                <button onclick="handleLogin()" class="w-full bg-emerald-600 text-white font-bold py-3 rounded-lg hover:bg-emerald-700 shadow-lg mt-2 transition-colors">
+                    เข้าสู่ระบบ <i class="fa-solid fa-sign-in-alt ml-1"></i>
+                </button>
+            </div>
+            <p id="loginError" class="text-red-500 text-sm mt-4 hidden"><i class="fa-solid fa-circle-exclamation"></i> ชื่อผู้ใช้หรือรหัสผ่านไม่ถูกต้อง</p>
+        </div>
+    </div>
+
+    <!-- ================= Main Application ================= -->
+    <div id="mainApp" class="flex w-full h-full hidden">
+        
+        <!-- Sidebar ด้านซ้าย -->
+        <aside class="w-72 bg-emerald-800 text-white flex flex-col shadow-xl z-10 print-hide">
+            <div class="p-6 text-center border-b border-emerald-700">
+                <div class="w-20 h-20 mx-auto bg-white rounded-full flex items-center justify-center mb-2 shadow-inner overflow-hidden border-2 border-emerald-500">
+                    <img src="https://img1.pic.in.th/images/ChatGP_Thanatcha.png" alt="Logo" class="w-full h-full object-cover">
+                </div>
+                <h1 class="text-lg font-bold mt-1">ณัชชาการพยาบาล</h1>
+                <p class="text-xs text-emerald-300">ผู้ใช้งาน: <span id="displayUserRole" class="font-bold text-white"></span></p>
+            </div>
+            <nav class="flex-1 px-4 py-6 space-y-2 overflow-y-auto">
+                <button onclick="switchTab('register')" id="btn-register" class="w-full flex items-center space-x-3 p-3 rounded-lg bg-emerald-700 transition text-left shadow-md">
+                    <i class="fa-solid fa-users w-5 text-center"></i><span>จุดบริการคนไข้</span>
+                </button>
+                <button onclick="switchTab('treatment')" id="btn-treatment" class="w-full flex items-center space-x-3 p-3 rounded-lg hover:bg-emerald-700 transition text-left">
+                    <i class="fa-solid fa-user-md w-5 text-center"></i><span>บันทึกการรักษา</span>
+                </button>
+                <button onclick="switchTab('history')" id="btn-history" class="w-full flex items-center space-x-3 p-3 rounded-lg hover:bg-emerald-700 transition text-left">
+                    <i class="fa-solid fa-file-medical w-5 text-center"></i><span>ประวัติ OPD Card</span>
+                </button>
+                
+                <div id="menu-stock-divider" class="border-t border-emerald-600 my-2 pt-2"></div>
+                <!-- ปุ่มคลังยา (จะซ่อนถ้าเป็น Nurse) -->
+                <button onclick="switchTab('stock')" id="btn-stock" class="w-full flex items-center space-x-3 p-3 rounded-lg hover:bg-emerald-700 transition text-left">
+                    <i class="fa-solid fa-boxes-stacked w-5 text-center"></i><span>คลังยา (Stock)</span>
+                </button>
+            </nav>
+            <div class="p-4 border-t border-emerald-700">
+                <button onclick="handleLogout()" class="w-full bg-red-600 hover:bg-red-700 text-white p-2 rounded-lg font-semibold transition-colors">
+                    <i class="fa-solid fa-power-off mr-2"></i> ออกจากระบบ
+                </button>
+            </div>
+        </aside>
+
+        <!-- Main Content ด้านขวา -->
+        <main class="flex-1 overflow-y-auto p-8 relative">
+            
+            <!-- เมนู 1: จุดบริการคนไข้ -->
+            <section id="tab-register" class="max-w-4xl mx-auto block">
+                <div class="bg-white rounded-xl shadow-md p-6 border-t-4 border-emerald-600">
+                    <h2 class="text-2xl font-bold text-emerald-800 mb-4 border-b pb-2"><i class="fa-solid fa-hospital-user mr-2"></i> จุดบริการเวชระเบียนผู้ป่วย</h2>
+                    <div class="flex space-x-4 mb-6">
+                        <button onclick="toggleRegMode('old')" id="btn-mode-old" class="flex-1 py-3 bg-emerald-600 text-white rounded-lg font-bold shadow transition-all">
+                            <i class="fa-solid fa-search mr-2"></i> คนไข้เก่า (ค้นหา)
+                        </button>
+                        <button onclick="toggleRegMode('new')" id="btn-mode-new" class="flex-1 py-3 bg-gray-200 text-gray-700 rounded-lg font-bold shadow transition-all hover:bg-gray-300">
+                            <i class="fa-solid fa-user-plus mr-2"></i> คนไข้ใหม่ (ลงทะเบียน)
+                        </button>
+                    </div>
+
+                    <div id="area-old-patient" class="block">
+                        <div class="bg-emerald-50 p-4 rounded-lg border border-emerald-200">
+                            <label class="block font-semibold mb-2">ค้นหาประวัติคนไข้</label>
+                            <div class="flex space-x-2">
+                                <!-- อัปเดต Placeholder ให้อธิบายชัดเจนว่าค้นด้วยชื่อหรือนามสกุลได้ -->
+                                <input type="text" id="oldPatientSearch" class="flex-1 border p-2 rounded focus:ring focus:ring-emerald-200" placeholder="ระบุ HN, ชื่อ, นามสกุล หรือ เลขบัตรประชาชน...">
+                                <button onclick="searchOldPatient()" class="bg-emerald-700 text-white px-6 py-2 rounded hover:bg-emerald-800 shadow"><i class="fa-solid fa-search"></i> ค้นหา</button>
+                            </div>
+                        </div>
+                        <div id="oldPatientResults" class="mt-4 space-y-2"></div>
+                    </div>
+
+                    <div id="area-new-patient" class="hidden">
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                            <div>
+                                <label class="block font-semibold mb-1 text-gray-700">เลข HN (รันอัตโนมัติ)</label>
+                                <input type="text" id="regHN" class="w-full border p-2 rounded bg-gray-100 text-gray-600 font-bold" readonly placeholder="T001">
+                            </div>
+                            <div>
+                                <label class="block font-semibold mb-1 text-gray-700">เลขบัตรประชาชน <span class="text-red-500">*</span></label>
+                                <input type="text" id="regIdCard" maxlength="13" class="w-full border p-2 rounded focus:ring focus:ring-emerald-200">
+                            </div>
+                            <div class="md:col-span-2">
+                                <label class="block font-semibold mb-1 text-gray-700">ชื่อ - นามสกุล <span class="text-red-500">*</span></label>
+                                <input type="text" id="regName" class="w-full border p-2 rounded focus:ring focus:ring-emerald-200">
+                            </div>
+                            <div class="md:col-span-2">
+                                <label class="block font-semibold mb-1 text-gray-700">ที่อยู่</label>
+                                <textarea id="regAddress" class="w-full border p-2 rounded focus:ring focus:ring-emerald-200" rows="2"></textarea>
+                            </div>
+                            <div>
+                                <label class="block font-semibold mb-1 text-gray-700">เบอร์โทรศัพท์</label>
+                                <input type="text" id="regPhone" class="w-full border p-2 rounded focus:ring focus:ring-emerald-200">
+                            </div>
+                            <div>
+                                <label class="block font-semibold text-orange-600 mb-1">โรคประจำตัว</label>
+                                <input type="text" id="regChronic" class="w-full border border-orange-300 p-2 rounded">
+                            </div>
+                            <div class="md:col-span-2">
+                                <label class="block font-semibold text-red-600 mb-1">ประวัติแพ้ยา</label>
+                                <input type="text" id="regAllergy" class="w-full border border-red-300 p-2 rounded">
+                            </div>
+                        </div>
+                        <button onclick="registerNewPatient()" class="mt-6 bg-blue-600 text-white px-6 py-3 rounded shadow-lg hover:bg-blue-700 font-bold transition-all">
+                            <i class="fa-solid fa-save mr-2"></i> บันทึกคนไข้ใหม่ และส่งตรวจ
+                        </button>
+                    </div>
+                </div>
+            </section>
+
+            <!-- เมนู 2: บันทึกการรักษา -->
+            <section id="tab-treatment" class="max-w-4xl mx-auto hidden">
+                <div class="bg-white rounded-xl shadow-md p-6 border-t-4 border-emerald-600">
+                    <h2 class="text-2xl font-bold text-emerald-800 mb-6 border-b pb-2"><i class="fa-solid fa-stethoscope mr-2"></i> บันทึกการตรวจรักษา</h2>
+                    
+                    <div class="bg-emerald-50 p-4 rounded-lg mb-6 border border-emerald-200">
+                        <label class="block font-semibold mb-2">ค้นหาคนไข้ (ระบุ HN, ชื่อ, สกุล หรือ เลขบัตร)</label>
+                        <div class="flex space-x-2">
+                            <input type="text" id="treatSearchHN" class="flex-1 border p-2 rounded" placeholder="กรอกข้อมูลค้นหา...">
+                            <button onclick="findPatientForTreatment()" class="bg-emerald-600 text-white px-6 py-2 rounded hover:bg-emerald-700 shadow"><i class="fa-solid fa-search"></i> ค้นหา</button>
+                        </div>
+                        <div id="treatPatientInfo" class="mt-4 hidden bg-white p-4 rounded border-l-4 border-emerald-500 shadow-sm text-sm"></div>
+                    </div>
+
+                    <div id="treatFormArea" class="hidden opacity-50 pointer-events-none transition-all duration-300">
+                        
+                        <!-- วันที่เข้ารับการรักษา (เพิ่มใหม่) -->
+                        <div class="mb-4">
+                            <label class="block font-semibold mb-1 text-gray-800"><i class="fa-regular fa-calendar-check mr-1"></i> วันที่เข้ารับการรักษา</label>
+                            <input type="date" id="treatDate" class="w-48 border p-2 rounded bg-gray-50 focus:ring focus:ring-emerald-200">
+                        </div>
+
+                        <!-- Vitals -->
+                        <div class="bg-blue-50 p-4 rounded-lg border border-blue-200 mb-4">
+                            <h3 class="font-bold text-blue-800 mb-3"><i class="fa-solid fa-heart-pulse mr-1"></i> ข้อมูลสัญญาณชีพ (Vitals Sign)</h3>
+                            <div class="grid grid-cols-2 md:grid-cols-5 gap-4 items-center">
+                                <div class="flex items-center space-x-2"><label class="font-semibold whitespace-nowrap">น้ำหนัก</label><input type="number" id="v_weight" class="w-full border p-1 rounded text-center" placeholder="กก."></div>
+                                <div class="flex items-center space-x-2"><label class="font-semibold whitespace-nowrap">ส่วนสูง</label><input type="number" id="v_height" class="w-full border p-1 rounded text-center" placeholder="ซม."></div>
+                                <div class="flex items-center space-x-1 col-span-2 md:col-span-1"><label class="font-semibold">BP</label><input type="number" id="v_bps" class="w-16 border p-1 rounded text-center" placeholder="Sys"><span>/</span><input type="number" id="v_bpd" class="w-16 border p-1 rounded text-center" placeholder="Dia"></div>
+                                <div class="flex items-center space-x-2"><label class="font-semibold">P</label><input type="number" id="v_pulse" class="w-full border p-1 rounded text-center" placeholder="/min"></div>
+                                <div class="flex items-center space-x-2"><label class="font-semibold">T</label><input type="number" step="0.1" id="v_temp" class="w-full border p-1 rounded text-center" placeholder="°C"></div>
+                            </div>
+                        </div>
+
+                        <label class="block font-semibold mb-1">การวินิจฉัย / อาการสำคัญ (Diagnosis/CC) <span class="text-red-500">*</span></label>
+                        <textarea id="treatDiag" class="w-full border p-2 rounded h-24 mb-4 focus:ring focus:ring-emerald-200" placeholder="ระบุอาการและผลการวินิจฉัย..."></textarea>
+                        
+                        <!-- การจ่ายยา (อัปเดตเพิ่มวิธีใช้) -->
+                        <div class="bg-gray-50 p-4 rounded-lg border border-gray-200 mb-6">
+                            <h3 class="font-bold text-gray-700 mb-3"><i class="fa-solid fa-pills mr-1"></i> การจ่ายยา</h3>
+                            <div class="grid grid-cols-1 md:grid-cols-4 gap-4 mb-2">
+                                <div class="md:col-span-3">
+                                    <label class="block text-sm font-semibold mb-1">เลือกยา (ดึงจากคลัง)</label>
+                                    <select id="treatMed" class="w-full p-2 border rounded bg-white">
+                                        <option value="">-- ไม่จ่ายยา (ตรวจอย่างเดียว) --</option>
+                                    </select>
+                                </div>
+                                <div>
+                                    <label class="block text-sm font-semibold mb-1">จำนวน</label>
+                                    <input type="number" id="treatQty" class="w-full p-2 border rounded bg-white" min="1" placeholder="ระบุจำนวน">
+                                </div>
+                            </div>
+                            <div>
+                                <label class="block text-sm font-semibold mb-1">วิธีการใช้ยา (Dose/Usage)</label>
+                                <input type="text" id="treatUsage" class="w-full p-2 border rounded bg-white" placeholder="เช่น ทานครั้งละ 1 เม็ด หลังอาหาร เช้า-เย็น">
+                            </div>
+                        </div>
+                        
+                        <div class="flex justify-end">
+                            <button onclick="saveTreatment()" class="bg-emerald-700 text-white px-8 py-3 rounded-lg shadow-lg hover:bg-emerald-800 font-bold text-lg">
+                                <i class="fa-solid fa-check-circle mr-2"></i> บันทึกและตัดยอดคลังยา
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- เมนู 3: ประวัติ OPD Card -->
+            <section id="tab-history" class="max-w-4xl mx-auto hidden">
+                <div class="bg-white rounded-xl shadow-md p-6 mb-6 print-hide border-t-4 border-gray-600">
+                    <h2 class="text-xl font-bold text-gray-800 mb-4"><i class="fa-solid fa-search mr-2"></i> ค้นหาประวัติการรักษา</h2>
+                    <div class="flex space-x-2">
+                        <input type="text" id="histSearchHN" class="flex-1 border p-2 rounded focus:ring focus:ring-gray-200" placeholder="กรอก HN, ชื่อ, นามสกุล หรือ เลขบัตรประชาชน...">
+                        <button onclick="findPatientHistory()" class="bg-gray-800 text-white px-6 py-2 rounded hover:bg-gray-900 shadow"><i class="fa-solid fa-search"></i> ค้นหา</button>
+                        <button onclick="printArea('printableArea')" class="bg-emerald-600 text-white px-6 py-2 rounded hover:bg-emerald-700 shadow-lg" id="btnPrint" disabled>
+                            <i class="fa-solid fa-print mr-2"></i> พิมพ์ OPD Card
+                        </button>
+                    </div>
+                </div>
+
+                <div id="printableArea" class="bg-white p-10 rounded-xl shadow border border-gray-200 hidden">
+                    <div class="text-center mb-6 border-b-2 border-emerald-800 pb-4">
+                        <img src="https://img1.pic.in.th/images/ChatGP_Thanatcha.png" class="w-16 h-16 mx-auto mb-2 opacity-80" alt="logo">
+                        <h2 class="text-2xl font-bold">เอกสารประวัติการรักษาผู้ป่วย (OPD Card)</h2>
+                        <h3 class="text-xl mt-1 text-emerald-800">ณัชชาการพยาบาลและการผดุงครรภ์</h3>
+                    </div>
+
+                    <div id="histPatientDetails" class="grid grid-cols-2 gap-y-2 mb-6 text-md bg-gray-50 p-4 rounded border"></div>
+
+                    <h4 class="font-bold text-lg mb-2 border-b pb-1">ประวัติการเข้ารับบริการ</h4>
+                    <table class="w-full border-collapse border border-gray-400 text-left text-sm">
+                        <thead>
+                            <tr class="bg-gray-100">
+                                <th class="border border-gray-400 p-2 w-28 text-center">วันที่</th>
+                                <th class="border border-gray-400 p-2 text-center w-32">Vitals</th>
+                                <th class="border border-gray-400 p-2">อาการและการวินิจฉัย (CC/Dx)</th>
+                                <th class="border border-gray-400 p-2 w-48">รายการยาที่ได้รับ</th>
+                            </tr>
+                        </thead>
+                        <tbody id="histTableBody"></tbody>
+                    </table>
+                    
+                    <div class="mt-16 flex justify-end print-hide" id="signatureArea" style="display: none;">
+                        <div class="text-center">
+                            <p>ลงชื่อ.......................................................ผู้ตรวจรักษา</p>
+                            <p class="mt-2">(.......................................................)</p>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- เมนู 4: คลังยา (Stock) -->
+            <section id="tab-stock" class="max-w-5xl mx-auto hidden">
+                <div class="print-hide">
+                    <div class="bg-white rounded-xl shadow-md p-6 border-t-4 border-indigo-600 mb-6">
+                        <h2 class="text-2xl font-bold text-indigo-800 mb-4 border-b pb-2"><i class="fa-solid fa-boxes-stacked mr-2"></i> ระบบจัดการคลังยา (Stock)</h2>
+                        <div class="bg-indigo-50 p-4 rounded-lg border border-indigo-200">
+                            <h3 class="font-bold text-indigo-700 mb-2">เพิ่มรายการยาใหม่ / รับยาเข้าคลัง</h3>
+                            <div class="grid grid-cols-1 md:grid-cols-5 gap-4">
+                                <div class="col-span-2">
+                                    <label class="block text-sm font-semibold mb-1">ชื่อยา</label>
+                                    <input type="text" id="stockName" class="w-full border p-2 rounded" placeholder="เช่น Paracetamol 500mg">
+                                </div>
+                                <div>
+                                    <label class="block text-sm font-semibold mb-1">จำนวนที่รับเข้า</label>
+                                    <input type="number" id="stockQty" class="w-full border p-2 rounded" placeholder="จำนวน">
+                                </div>
+                                <div>
+                                    <label class="block text-sm font-semibold mb-1 text-red-600">จุดสั่งซื้อ (ขั้นต่ำ)</label>
+                                    <input type="number" id="stockMin" class="w-full border border-red-300 p-2 rounded" value="10">
+                                </div>
+                                <div>
+                                    <label class="block text-sm font-semibold mb-1 text-orange-600">วันหมดอายุ (EXP)</label>
+                                    <input type="date" id="stockExp" class="w-full border border-orange-300 p-2 rounded">
+                                </div>
+                            </div>
+                            <div class="mt-4 flex justify-end">
+                                <button onclick="saveMedication()" class="bg-indigo-600 text-white px-6 py-2 rounded shadow hover:bg-indigo-700 font-bold">
+                                    <i class="fa-solid fa-plus"></i> บันทึกรายการยา
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="flex justify-between items-center mb-4">
+                        <div class="space-x-2">
+                            <button onclick="renderStockTable('all')" class="bg-gray-800 text-white px-4 py-2 rounded-md shadow hover:bg-gray-900"><i class="fa-solid fa-list"></i> รายการยาทั้งหมด</button>
+                            <button onclick="renderStockTable('low')" class="bg-red-600 text-white px-4 py-2 rounded-md shadow hover:bg-red-700"><i class="fa-solid fa-exclamation-triangle"></i> รายการที่ต้องสั่งเพิ่ม</button>
+                        </div>
+                        <button onclick="printArea('printableStock')" class="bg-blue-600 text-white px-6 py-2 rounded-md shadow hover:bg-blue-700">
+                            <i class="fa-solid fa-file-pdf mr-2"></i> บันทึก PDF / พิมพ์
+                        </button>
+                    </div>
+                </div>
+
+                <div id="printableStock" class="bg-white p-6 rounded-xl shadow border border-gray-200">
+                    <div class="text-center mb-4 pb-2 border-b-2 border-gray-800">
+                        <h2 class="text-2xl font-bold" id="stockReportTitle">รายงานสถานะคลังยา</h2>
+                        <h3 class="text-lg">ณัชชาการพยาบาลและการผดุงครรภ์</h3>
+                        <p class="text-sm mt-1" id="stockReportDate">ข้อมูล ณ วันที่: -</p>
+                    </div>
+                    <table class="w-full border-collapse border border-gray-400 text-left">
+                        <thead>
+                            <tr class="bg-gray-100">
+                                <th class="border border-gray-400 p-2 text-center w-12">ลำดับ</th>
+                                <th class="border border-gray-400 p-2">ชื่อรายการยา</th>
+                                <th class="border border-gray-400 p-2 text-center w-24">คงเหลือ</th>
+                                <th class="border border-gray-400 p-2 text-center w-24">ขั้นต่ำ</th>
+                                <th class="border border-gray-400 p-2 text-center w-32">วันหมดอายุ (EXP)</th>
+                                <th class="border border-gray-400 p-2 text-center w-32">สถานะ</th>
+                            </tr>
+                        </thead>
+                        <tbody id="stockTableBody"></tbody>
+                    </table>
+                </div>
+            </section>
+
+        </main>
+    </div>
+
+    <!-- ================= JavaScript Logic ================= -->
+    <script>
+        const SB_URL = 'https://xrpohhhhyexzrdpiwgls.supabase.co';
+        const SB_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InhycG9oaGhoeWV4enJkcGl3Z2xzIiwicm9sZSI6ImFub24iLCJpYXQiOjE3Nzc3ODQ1ODIsImV4cCI6MjA5MzM2MDU4Mn0.PtRjR7GINCevBZV9HSM0IJ9Tyb6a7ZaQrkvTEn7DEkU';
+        const supabaseClient = window.supabase.createClient(SB_URL, SB_KEY);
+
+        let currentPatientId_Treatment = null;
+        let allMedsData = []; 
+        let currentUserRole = null; // เก็บสิทธิ์ผู้ใช้
+
+        // ================= ระบบ Login แบบง่าย (Front-end Demo) =================
+        function handleLogin() {
+            const user = document.getElementById('loginUser').value.trim().toLowerCase();
+            const pass = document.getElementById('loginPass').value.trim();
+            const errorMsg = document.getElementById('loginError');
+
+            // ตรวจสอบรหัสผ่าน (สามารถเปลี่ยนรหัสได้ตรงนี้)
+            if (user === 'admin' && pass === '123') {
+                loginSuccess('Admin', 'ผู้ดูแลระบบ');
+            } else if (user === 'nurse' && pass === '123') {
+                loginSuccess('Nurse', 'พยาบาลวิชาชีพ');
+            } else {
+                errorMsg.classList.remove('hidden');
+            }
+        }
+
+        function loginSuccess(role, roleName) {
+            currentUserRole = role;
+            document.getElementById('displayUserRole').innerText = roleName;
+            document.getElementById('loginScreen').classList.add('opacity-0', 'pointer-events-none');
+            setTimeout(() => {
+                document.getElementById('loginScreen').classList.add('hidden');
+                document.getElementById('mainApp').classList.remove('hidden');
+            }, 300);
+
+            // จัดการสิทธิ์การมองเห็นเมนู
+            if (role === 'Nurse') {
+                document.getElementById('btn-stock').style.display = 'none';
+                document.getElementById('menu-stock-divider').style.display = 'none';
+            } else {
+                document.getElementById('btn-stock').style.display = 'flex';
+                document.getElementById('menu-stock-divider').style.display = 'block';
+            }
+            
+            // เริ่มต้นหน้าแรก
+            switchTab('register');
+        }
+
+        function handleLogout() {
+            currentUserRole = null;
+            document.getElementById('loginUser').value = '';
+            document.getElementById('loginPass').value = '';
+            document.getElementById('loginError').classList.add('hidden');
+            
+            document.getElementById('mainApp').classList.add('hidden');
+            document.getElementById('loginScreen').classList.remove('hidden', 'opacity-0', 'pointer-events-none');
+        }
+
+        // ================= Utilities =================
+        function switchTab(tabId) {
+            ['register', 'treatment', 'history', 'stock'].forEach(id => {
+                document.getElementById('tab-' + id).classList.add('hidden');
+                document.getElementById('btn-' + id)?.classList.remove('bg-emerald-700', 'shadow-md');
+            });
+            document.getElementById('tab-' + tabId).classList.remove('hidden');
+            document.getElementById('btn-' + tabId)?.classList.add('bg-emerald-700', 'shadow-md');
+
+            if(tabId === 'treatment') loadMedsForTreatment();
+            if(tabId === 'stock') fetchStockData();
+        }
+
+        function printArea(areaId) {
+            document.getElementById('printableArea').classList.remove('printable-active');
+            document.getElementById('printableStock').classList.remove('printable-active');
+            document.getElementById(areaId).classList.add('printable-active');
+            window.print();
+        }
+
+        function formatDateThai(dateString) {
+            if(!dateString) return '-';
+            const date = new Date(dateString);
+            return date.toLocaleDateString('th-TH', { year: 'numeric', month: 'short', day: 'numeric' });
+        }
+
+        // เซ็ตวันที่ปัจจุบันเป็นค่าเริ่มต้นให้ Input Date
+        function getTodayDateString() {
+            const tzoffset = (new Date()).getTimezoneOffset() * 60000;
+            return (new Date(Date.now() - tzoffset)).toISOString().split('T')[0];
+        }
+
+        // ================= เวชระเบียน =================
+        function toggleRegMode(mode) {
+            const btnOld = document.getElementById('btn-mode-old');
+            const btnNew = document.getElementById('btn-mode-new');
+            const areaOld = document.getElementById('area-old-patient');
+            const areaNew = document.getElementById('area-new-patient');
+
+            if (mode === 'old') {
+                btnOld.className = "flex-1 py-3 bg-emerald-600 text-white rounded-lg font-bold shadow transition-all";
+                btnNew.className = "flex-1 py-3 bg-gray-200 text-gray-700 rounded-lg font-bold shadow transition-all hover:bg-gray-300";
+                areaOld.classList.remove('hidden');
+                areaNew.classList.add('hidden');
+            } else {
+                btnNew.className = "flex-1 py-3 bg-blue-600 text-white rounded-lg font-bold shadow transition-all";
+                btnOld.className = "flex-1 py-3 bg-gray-200 text-gray-700 rounded-lg font-bold shadow transition-all hover:bg-gray-300";
+                areaNew.classList.remove('hidden');
+                areaOld.classList.add('hidden');
+                generateAutoHN(); 
+            }
+        }
+
+        async function searchOldPatient() {
+            const keyword = document.getElementById('oldPatientSearch').value.trim();
+            if(!keyword) return alert('กรุณาระบุข้อมูลเพื่อค้นหา');
+
+            // ใช้ ilike กับ full_name จะสามารถค้นหาได้ทั้ง ชื่อ หรือ นามสกุล อย่างใดอย่างหนึ่ง
+            const { data, error } = await supabaseClient.from('patients')
+                .select('*')
+                .or(`hn.ilike.%${keyword}%,id_card.eq.${keyword},full_name.ilike.%${keyword}%`)
+                .limit(10);
+
+            const resultDiv = document.getElementById('oldPatientResults');
+            resultDiv.innerHTML = '';
+            
+            if (data && data.length > 0) {
+                data.forEach(p => {
+                    resultDiv.innerHTML += `
+                        <div class="p-4 border rounded-lg mb-2 flex justify-between items-center bg-white shadow-sm hover:shadow-md transition">
+                            <div>
+                                <p class="font-bold text-lg text-emerald-800">${p.full_name} <span class="text-sm text-gray-500 bg-gray-100 px-2 py-1 rounded">HN: ${p.hn}</span></p>
+                                <p class="text-sm text-gray-600 mt-1">บัตร ปชช: ${p.id_card} | โทร: ${p.phone || '-'}</p>
+                            </div>
+                            <button onclick="sendToTreatment('${p.hn}')" class="bg-emerald-600 text-white px-6 py-2 rounded-lg hover:bg-emerald-700 shadow font-bold">
+                                ส่งตรวจ <i class="fa-solid fa-arrow-right ml-1"></i>
+                            </button>
+                        </div>
+                    `;
+                });
+            } else {
+                resultDiv.innerHTML = '<p class="text-red-500 p-4 bg-red-50 rounded">ไม่พบข้อมูลผู้ป่วยในระบบ</p>';
+            }
+        }
+
+        function sendToTreatment(hn) {
+            document.getElementById('treatSearchHN').value = hn;
+            switchTab('treatment');
+            findPatientForTreatment();
+        }
+
+        async function generateAutoHN() {
+            const { data } = await supabaseClient.from('patients').select('hn').like('hn', 'T%').order('hn', { ascending: false }).limit(1);
+            let nextHN = 'T001';
+            if (data && data.length > 0 && data[0].hn) {
+                const currentNum = parseInt(data[0].hn.substring(1), 10);
+                if (!isNaN(currentNum)) nextHN = 'T' + String(currentNum + 1).padStart(3, '0');
+            }
+            document.getElementById('regHN').value = nextHN;
+        }
+
+        async function registerNewPatient() {
+            await generateAutoHN(); 
+            const finalHN = document.getElementById('regHN').value;
+            const dataObj = {
+                hn: finalHN,
+                id_card: document.getElementById('regIdCard').value.trim(),
+                full_name: document.getElementById('regName').value.trim(),
+                address: document.getElementById('regAddress').value.trim(),
+                phone: document.getElementById('regPhone').value.trim(),
+                chronic_diseases: document.getElementById('regChronic').value.trim(),
+                allergies: document.getElementById('regAllergy').value.trim()
+            };
+
+            if(!dataObj.id_card || !dataObj.full_name) return alert('กรุณากรอกเลขบัตรประชาชน และ ชื่อ-สกุล ให้ครบถ้วน');
+
+            const { error } = await supabaseClient.from('patients').insert([dataObj]);
+            if (error) {
+                if(error.code === '23505') alert('เลขบัตรประชาชน หรือ HN นี้มีในระบบแล้ว');
+                else alert('เกิดข้อผิดพลาด: ' + error.message);
+            } else {
+                alert('ลงทะเบียนสำเร็จ! รหัส HN: ' + finalHN);
+                document.querySelectorAll('#area-new-patient input:not(#regHN), #area-new-patient textarea').forEach(el => el.value = '');
+                sendToTreatment(finalHN);
+            }
+        }
+
+        // ================= บันทึกการรักษา =================
+        async function loadMedsForTreatment() {
+            const { data } = await supabaseClient.from('medications').select('*').order('name');
+            const select = document.getElementById('treatMed');
+            select.innerHTML = '<option value="">-- ไม่จ่ายยา (ตรวจอย่างเดียว) --</option>';
+            
+            // ตั้งค่าวันที่เป็นวันนี้
+            document.getElementById('treatDate').value = getTodayDateString();
+
+            if(data) {
+                data.forEach(med => {
+                    let opt = document.createElement('option');
+                    opt.value = med.id;
+                    opt.setAttribute('data-name', med.name); // เก็บชื่อยาไว้ใช้บันทึกลงประวัติ
+                    opt.innerHTML = `${med.name} - คงเหลือ: ${med.stock_qty || 0}`;
+                    select.appendChild(opt);
+                });
+            }
+        }
+
+        async function findPatientForTreatment() {
+            const keyword = document.getElementById('treatSearchHN').value.trim();
+            if(!keyword) return;
+
+            const { data } = await supabaseClient.from('patients').select('*').or(`hn.ilike.%${keyword}%,id_card.eq.${keyword},full_name.ilike.%${keyword}%`).single();
+            const infoDiv = document.getElementById('treatPatientInfo');
+            const formArea = document.getElementById('treatFormArea');
+
+            if (data) {
+                currentPatientId_Treatment = data.id;
+                infoDiv.innerHTML = `
+                    <p class="text-lg"><b>ชื่อ-สกุล:</b> ${data.full_name} <span class="ml-4 text-gray-500 text-sm">HN: ${data.hn} | บัตร: ${data.id_card}</span></p>
+                    <p class="mt-1 text-orange-600"><b>โรคประจำตัว:</b> ${data.chronic_diseases || '-'}</p>
+                    <p class="text-red-600"><b>ประวัติแพ้ยา:</b> ${data.allergies || 'ไม่มี'}</p>
+                `;
+                infoDiv.classList.remove('hidden');
+                formArea.classList.remove('opacity-50', 'pointer-events-none', 'hidden');
+                // Clear Form
+                ['v_weight', 'v_height', 'v_bps', 'v_bpd', 'v_pulse', 'v_temp', 'treatDiag', 'treatQty', 'treatUsage'].forEach(id => document.getElementById(id).value = '');
+            } else {
+                currentPatientId_Treatment = null;
+                infoDiv.innerHTML = `<p class="text-red-500 font-bold">ไม่พบข้อมูลผู้ป่วย กรุณาตรวจสอบอีกครั้ง</p>`;
+                infoDiv.classList.remove('hidden');
+                formArea.classList.add('opacity-50', 'pointer-events-none');
+            }
+        }
+
+        async function saveTreatment() {
+            if (!currentPatientId_Treatment) return alert("ข้อมูลคนไข้ไม่ถูกต้อง");
+            
+            const visitDate = document.getElementById('treatDate').value;
+            const diag = document.getElementById('treatDiag').value.trim();
+            const medSelect = document.getElementById('treatMed');
+            const medId = medSelect.value;
+            const medName = medId ? medSelect.options[medSelect.selectedIndex].getAttribute('data-name') : null;
+            const qty = parseInt(document.getElementById('treatQty').value) || 0;
+            const usage = document.getElementById('treatUsage').value.trim();
+
+            if(!diag) return alert("กรุณาระบุผลการวินิจฉัย/อาการ");
+            if(!visitDate) return alert("กรุณาระบุวันที่เข้ารับการรักษา");
+
+            try {
+                // บันทึกรวมข้อมูลยาและวันที่
+                const visitData = {
+                    patient_id: currentPatientId_Treatment,
+                    visit_date: visitDate, 
+                    diagnosis: diag,
+                    weight: document.getElementById('v_weight').value || null,
+                    height: document.getElementById('v_height').value || null,
+                    bp_sys: document.getElementById('v_bps').value || null,
+                    bp_dia: document.getElementById('v_bpd').value || null,
+                    pulse: document.getElementById('v_pulse').value || null,
+                    temperature: document.getElementById('v_temp').value || null,
+                    med_name: medName,
+                    med_qty: qty,
+                    med_usage: usage
+                };
+
+                const { error: visitErr } = await supabaseClient.from('visits').insert([visitData]);
+                if (visitErr) throw visitErr;
+
+                if (medId && qty > 0) {
+                    const { data: medData } = await supabaseClient.from('medications').select('stock_qty').eq('id', medId).single();
+                    const { error: stockErr } = await supabaseClient.from('medications')
+                        .update({ stock_qty: (medData.stock_qty || 0) - qty })
+                        .eq('id', medId);
+                    if (stockErr) throw stockErr;
+                }
+
+                alert("บันทึกการรักษาเรียบร้อยแล้ว");
+                switchTab('register'); 
+            } catch (err) {
+                alert("เกิดข้อผิดพลาดในการบันทึก: " + err.message);
+            }
+        }
+
+        // ================= ประวัติ OPD Card =================
+        async function findPatientHistory() {
+            const keyword = document.getElementById('histSearchHN').value.trim();
+            if(!keyword) return;
+
+            const { data: patient } = await supabaseClient.from('patients').select('*').or(`hn.ilike.%${keyword}%,id_card.eq.${keyword},full_name.ilike.%${keyword}%`).single();
+            if(!patient) {
+                alert('ไม่พบข้อมูลผู้ป่วย');
+                document.getElementById('printableArea').classList.add('hidden');
+                document.getElementById('btnPrint').disabled = true;
+                return;
+            }
+
+            document.getElementById('histPatientDetails').innerHTML = `
+                <p><b>ชื่อ-สกุล:</b> ${patient.full_name}</p>
+                <p><b>HN:</b> ${patient.hn} <span class="ml-4"><b>เลขบัตรฯ:</b> ${patient.id_card}</span></p>
+                <p><b>ที่อยู่:</b> ${patient.address || '-'}</p>
+                <p><b>เบอร์โทร:</b> ${patient.phone || '-'}</p>
+                <p class="text-orange-600"><b>โรคประจำตัว:</b> ${patient.chronic_diseases || '-'}</p>
+                <p class="text-red-600"><b>ประวัติแพ้ยา:</b> ${patient.allergies || 'ไม่มี'}</p>
+            `;
+
+            const { data: visits } = await supabaseClient.from('visits').select('*').eq('patient_id', patient.id).order('visit_date', { ascending: false });
+            const tbody = document.getElementById('histTableBody');
+            tbody.innerHTML = '';
+
+            if(visits && visits.length > 0) {
+                visits.forEach(v => {
+                    let vitalsHtml = `<div class="text-xs text-gray-700 space-y-1">`;
+                    if(v.weight || v.height) vitalsHtml += `W: ${v.weight||'-'} / H: ${v.height||'-'}<br>`;
+                    if(v.bp_sys && v.bp_dia) vitalsHtml += `<span class="text-red-700">BP: ${v.bp_sys}/${v.bp_dia}</span><br>`;
+                    if(v.pulse) vitalsHtml += `P: ${v.pulse}<br>`;
+                    if(v.temperature) vitalsHtml += `T: ${v.temperature}`;
+                    vitalsHtml += `</div>`;
+
+                    // แสดงรายการยาและวิธีใช้
+                    let medHtml = '-';
+                    if (v.med_name && v.med_qty) {
+                        medHtml = `<span class="font-semibold text-emerald-800">${v.med_name}</span> (จำนวน: ${v.med_qty})`;
+                        if (v.med_usage) medHtml += `<br><span class="text-xs text-gray-600">วิธีใช้: ${v.med_usage}</span>`;
+                    }
+
+                    tbody.innerHTML += `
+                        <tr>
+                            <td class="border border-gray-400 p-2 text-center align-top whitespace-nowrap">${formatDateThai(v.visit_date)}</td>
+                            <td class="border border-gray-400 p-2 align-top">${vitalsHtml === '<div class="text-xs text-gray-700 space-y-1"></div>' ? '-' : vitalsHtml}</td>
+                            <td class="border border-gray-400 p-2 align-top break-words whitespace-pre-line">${v.diagnosis}</td>
+                            <td class="border border-gray-400 p-2 align-top">${medHtml}</td>
+                        </tr>
+                    `;
+                });
+            } else {
+                tbody.innerHTML = `<tr><td colspan="4" class="border border-gray-400 p-4 text-center text-gray-500">ยังไม่มีประวัติการเข้ารับบริการ</td></tr>`;
+            }
+
+            document.getElementById('printableArea').classList.remove('hidden');
+            document.getElementById('btnPrint').disabled = false;
+        }
+
+        // ================= คลังยา (Stock) =================
+        async function fetchStockData() {
+            document.getElementById('stockReportDate').innerText = 'ข้อมูล ณ วันที่: ' + formatDateThai(new Date().toISOString());
+            const { data } = await supabaseClient.from('medications').select('*').order('name');
+            if(data) {
+                allMedsData = data;
+                renderStockTable('all');
+            }
+        }
+
+        function renderStockTable(filterType) {
+            const tbody = document.getElementById('stockTableBody');
+            tbody.innerHTML = '';
+            document.getElementById('stockReportTitle').innerText = filterType === 'low' ? 'รายงานยาที่ต้องสั่งซื้อเพิ่ม (Low Stock)' : 'รายงานสถานะคลังยาทั้งหมด';
+
+            let count = 1;
+            allMedsData.forEach(med => {
+                let qty = med.stock_qty || 0;
+                let min = med.min_stock || 0;
+                let isLow = qty <= min;
+                
+                if(filterType === 'low' && !isLow) return;
+
+                let statusBadge = isLow 
+                    ? `<span class="bg-red-100 text-red-800 px-2 py-1 rounded text-xs font-bold border border-red-300">ต้องสั่งเพิ่ม</span>` 
+                    : `<span class="bg-green-100 text-green-800 px-2 py-1 rounded text-xs font-bold border border-green-300">ปกติ</span>`;
+
+                tbody.innerHTML += `
+                    <tr>
+                        <td class="border border-gray-400 p-2 text-center">${count++}</td>
+                        <td class="border border-gray-400 p-2 font-semibold text-gray-800">${med.name}</td>
+                        <td class="border border-gray-400 p-2 text-center ${isLow ? 'text-red-600 font-bold' : ''}">${qty}</td>
+                        <td class="border border-gray-400 p-2 text-center text-gray-500">${min}</td>
+                        <td class="border border-gray-400 p-2 text-center">${formatDateThai(med.expiry_date)}</td>
+                        <td class="border border-gray-400 p-2 text-center">${statusBadge}</td>
+                    </tr>
+                `;
+            });
+
+            if(count === 1) tbody.innerHTML = `<tr><td colspan="6" class="border border-gray-400 p-4 text-center text-gray-500">ไม่มีข้อมูลรายการยา</td></tr>`;
+        }
+
+        async function saveMedication() {
+            const name = document.getElementById('stockName').value.trim();
+            const qty = parseInt(document.getElementById('stockQty').value) || 0;
+            const min = parseInt(document.getElementById('stockMin').value) || 10;
+            const exp = document.getElementById('stockExp').value;
+
+            if(!name) return alert('กรุณาระบุชื่อยา');
+
+            const { error } = await supabaseClient.from('medications').insert([{ name: name, stock_qty: qty, min_stock: min, expiry_date: exp || null }]);
+
+            if(error) alert('เกิดข้อผิดพลาด: ' + error.message);
+            else {
+                alert('เพิ่มรายการยาเรียบร้อยแล้ว');
+                ['stockName', 'stockQty', 'stockExp'].forEach(id => document.getElementById(id).value = '');
+                fetchStockData(); 
+            }
+        }
+
+    </script>
+</body>
+</html>
