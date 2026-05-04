@@ -16,8 +16,15 @@
         @media print {
             body * { visibility: hidden; }
             .printable-active, .printable-active * { visibility: visible; }
-            .printable-active { position: absolute; left: 0; top: 0; width: 100%; padding: 20px; }
+            .printable-active { position: absolute; left: 0; top: 0; width: 100%; display: block !important; }
+            
+            .printable-active.print-a4 { padding: 20px; }
+            .printable-active.print-label { padding: 0 !important; width: 7cm !important; height: 4cm !important; }
+            
             .print-hide { display: none !important; }
+        }
+        @media screen {
+            #printableLabel { display: none; }
         }
     </style>
 </head>
@@ -49,6 +56,60 @@
         </div>
     </div>
 
+    <!-- ================= หน้าต่าง Preview ฉลากยา (Modal) ================= -->
+    <div id="labelPreviewModal" class="fixed inset-0 bg-black bg-opacity-60 flex items-center justify-center z-50 hidden print-hide">
+        <div class="bg-white p-6 rounded-2xl shadow-2xl w-96 relative">
+            <h3 class="text-lg font-bold text-emerald-800 mb-4 border-b pb-2"><i class="fa-solid fa-tag"></i> ตัวอย่างฉลากยา (4 x 7 ซม.)</h3>
+            
+            <!-- กรอบจำลองขนาดฉลากจริง (7cm x 4cm) -->
+            <div class="border-2 border-dashed border-gray-400 mx-auto bg-white flex flex-col justify-between" style="width: 7cm; height: 4cm; padding: 0.15cm;">
+                <div class="text-center font-bold text-[9px] border-b border-gray-300 pb-0.5 mb-0.5 leading-tight text-emerald-900">ณัชชาการพยาบาลและการผดุงครรภ์</div>
+                <div class="text-[9px] flex justify-between px-1 text-gray-800 leading-tight">
+                    <span class="truncate pr-2">ชื่อ: <b id="lblPrevName"></b></span>
+                    <span id="lblPrevDate" class="whitespace-nowrap"></span>
+                </div>
+                <div class="text-[12px] font-bold text-center mt-0.5 text-blue-900 leading-tight" id="lblPrevMed"></div>
+                <div class="text-[10px] text-center mt-0.5 leading-tight font-semibold" id="lblPrevUsage"></div>
+                
+                <!-- สรรพคุณ และ คำเตือน -->
+                <div class="px-1 mt-0.5">
+                    <div class="text-[8px] leading-tight text-gray-700 truncate" id="lblPrevProps"></div>
+                    <div class="text-[8px] leading-tight text-red-600 font-bold truncate mt-0.5" id="lblPrevWarn"></div>
+                </div>
+
+                <div class="text-[9px] text-right mt-auto pr-1 font-bold">จำนวน: <span id="lblPrevQty"></span></div>
+            </div>
+
+            <div class="flex justify-end space-x-3 mt-6">
+                <!-- ปุ่มปิดจะทำงานต่างกัน ขึ้นอยู่กับว่าเรียกจากหน้าไหน -->
+                <button onclick="closeLabelPreview()" id="btnCloseLabel" class="px-4 py-2 bg-gray-200 text-gray-700 font-bold rounded-lg hover:bg-gray-300 transition">ยกเลิก</button>
+                <button onclick="printArea('printableLabel', 'label')" class="px-4 py-2 bg-emerald-600 text-white font-bold rounded-lg hover:bg-emerald-700 transition shadow">
+                    <i class="fa-solid fa-print mr-1"></i> พิมพ์ฉลาก
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ================= โครงสร้างจริงที่ส่งไปปริ้นเตอร์ (ฉลากยา) ================= -->
+    <div id="printableLabel">
+        <div style="width: 7cm; height: 4cm; padding: 0.15cm; box-sizing: border-box; font-family: 'Sarabun', sans-serif; overflow: hidden; page-break-after: always; color: black; display: flex; flex-direction: column;">
+            <div style="text-align: center; font-weight: bold; font-size: 9px; border-bottom: 1px solid #000; padding-bottom: 1px; margin-bottom: 2px;">ณัชชาการพยาบาลและการผดุงครรภ์</div>
+            <div style="font-size: 9px; display: flex; justify-content: space-between; line-height: 1;">
+                <span>ชื่อ: <b id="lblPrintName"></b></span>
+                <span id="lblPrintDate"></span>
+            </div>
+            <div style="font-size: 12px; font-weight: bold; text-align: center; margin-top: 3px; line-height: 1.1;" id="lblPrintMed"></div>
+            <div style="font-size: 10px; text-align: center; margin-top: 3px; font-weight: bold; line-height: 1.1;" id="lblPrintUsage"></div>
+            
+            <div style="padding: 0 2px; margin-top: 3px;">
+                <div style="font-size: 8px; line-height: 1.1;" id="lblPrintProps"></div>
+                <div style="font-size: 8px; line-height: 1.1; font-weight: bold; margin-top: 1px;" id="lblPrintWarn"></div>
+            </div>
+
+            <div style="font-size: 9px; text-align: right; margin-top: auto; padding-top: 2px; font-weight: bold;">จำนวน: <span id="lblPrintQty"></span></div>
+        </div>
+    </div>
+
     <!-- ================= Main Application ================= -->
     <div id="mainApp" class="flex w-full h-full hidden">
         
@@ -73,7 +134,6 @@
                 </button>
                 
                 <div id="menu-stock-divider" class="border-t border-emerald-600 my-2 pt-2"></div>
-                <!-- ปุ่มคลังยา -->
                 <button onclick="switchTab('stock')" id="btn-stock" class="w-full flex items-center space-x-3 p-3 rounded-lg hover:bg-emerald-700 transition text-left">
                     <i class="fa-solid fa-boxes-stacked w-5 text-center"></i><span>คลังยา (Stock)</span>
                 </button>
@@ -116,7 +176,7 @@
                         <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
                             <div>
                                 <label class="block font-semibold mb-1 text-gray-700">เลข HN (รันอัตโนมัติ)</label>
-                                <input type="text" id="regHN" class="w-full border p-2 rounded bg-gray-100 text-gray-600 font-bold" readonly placeholder="T001">
+                                <input type="text" id="regHN" class="w-full border p-2 rounded bg-gray-100 text-gray-600 font-bold" readonly>
                             </div>
                             <div>
                                 <label class="block font-semibold mb-1 text-gray-700">เลขบัตรประชาชน <span class="text-red-500">*</span></label>
@@ -165,13 +225,11 @@
                     </div>
 
                     <div id="treatFormArea" class="hidden opacity-50 pointer-events-none transition-all duration-300">
-                        
                         <div class="mb-4">
                             <label class="block font-semibold mb-1 text-gray-800"><i class="fa-regular fa-calendar-check mr-1"></i> วันที่เข้ารับการรักษา</label>
                             <input type="date" id="treatDate" class="w-48 border p-2 rounded bg-gray-50 focus:ring focus:ring-emerald-200">
                         </div>
 
-                        <!-- Vitals -->
                         <div class="bg-blue-50 p-4 rounded-lg border border-blue-200 mb-4">
                             <h3 class="font-bold text-blue-800 mb-3"><i class="fa-solid fa-heart-pulse mr-1"></i> ข้อมูลสัญญาณชีพ (Vitals Sign)</h3>
                             <div class="grid grid-cols-2 md:grid-cols-5 gap-4 items-center">
@@ -208,7 +266,7 @@
                         
                         <div class="flex justify-end">
                             <button onclick="saveTreatment()" class="bg-emerald-700 text-white px-8 py-3 rounded-lg shadow-lg hover:bg-emerald-800 font-bold text-lg">
-                                <i class="fa-solid fa-check-circle mr-2"></i> บันทึกและตัดยอดคลังยา
+                                <i class="fa-solid fa-check-circle mr-2"></i> บันทึกข้อมูล (และสร้างฉลากยา)
                             </button>
                         </div>
                     </div>
@@ -222,7 +280,7 @@
                     <div class="flex space-x-2">
                         <input type="text" id="histSearchHN" class="flex-1 border p-2 rounded focus:ring focus:ring-gray-200" placeholder="กรอก HN, ชื่อ, นามสกุล หรือ เลขบัตรประชาชน...">
                         <button onclick="findPatientHistory()" class="bg-gray-800 text-white px-6 py-2 rounded hover:bg-gray-900 shadow"><i class="fa-solid fa-search"></i> ค้นหา</button>
-                        <button onclick="printArea('printableArea')" class="bg-emerald-600 text-white px-6 py-2 rounded hover:bg-emerald-700 shadow-lg" id="btnPrint" disabled>
+                        <button onclick="printArea('printableArea', 'a4')" class="bg-emerald-600 text-white px-6 py-2 rounded hover:bg-emerald-700 shadow-lg" id="btnPrint" disabled>
                             <i class="fa-solid fa-print mr-2"></i> พิมพ์ OPD Card
                         </button>
                     </div>
@@ -242,9 +300,9 @@
                         <thead>
                             <tr class="bg-gray-100">
                                 <th class="border border-gray-400 p-2 w-28 text-center">วันที่</th>
-                                <th class="border border-gray-400 p-2 w-40 text-left">Vitals</th>
+                                <th class="border border-gray-400 p-2 w-32 text-left">Vitals</th>
                                 <th class="border border-gray-400 p-2">อาการและการวินิจฉัย (CC/Dx)</th>
-                                <th class="border border-gray-400 p-2 w-48">รายการยาที่ได้รับ</th>
+                                <th class="border border-gray-400 p-2 w-56">รายการยาที่ได้รับ</th>
                             </tr>
                         </thead>
                         <tbody id="histTableBody"></tbody>
@@ -283,6 +341,15 @@
                                     <label class="block text-sm font-semibold mb-1 text-orange-600">วันหมดอายุ (EXP)</label>
                                     <input type="date" id="stockExp" class="w-full border border-orange-300 p-2 rounded">
                                 </div>
+                                <!-- เพิ่มช่องสรรพคุณและคำเตือน -->
+                                <div class="md:col-span-3">
+                                    <label class="block text-sm font-semibold mb-1 text-blue-700">สรรพคุณ</label>
+                                    <input type="text" id="stockProps" class="w-full border border-blue-300 p-2 rounded" placeholder="เช่น บรรเทาอาการปวด ลดไข้">
+                                </div>
+                                <div class="md:col-span-2">
+                                    <label class="block text-sm font-semibold mb-1 text-red-700">คำเตือน (ถ้ามี)</label>
+                                    <input type="text" id="stockWarn" class="w-full border border-red-300 p-2 rounded" placeholder="เช่น ระวังในผู้ป่วยโรคตับ">
+                                </div>
                             </div>
                             <div class="mt-4 flex justify-end">
                                 <button onclick="saveMedication()" class="bg-indigo-600 text-white px-6 py-2 rounded shadow hover:bg-indigo-700 font-bold">
@@ -297,13 +364,13 @@
                             <button onclick="renderStockTable('all')" class="bg-gray-800 text-white px-4 py-2 rounded-md shadow hover:bg-gray-900"><i class="fa-solid fa-list"></i> รายการยาทั้งหมด</button>
                             <button onclick="renderStockTable('low')" class="bg-red-600 text-white px-4 py-2 rounded-md shadow hover:bg-red-700"><i class="fa-solid fa-exclamation-triangle"></i> รายการที่ต้องสั่งเพิ่ม</button>
                         </div>
-                        <button onclick="printArea('printableStock')" class="bg-blue-600 text-white px-6 py-2 rounded-md shadow hover:bg-blue-700">
+                        <button onclick="printArea('printableStock', 'a4')" class="bg-blue-600 text-white px-6 py-2 rounded-md shadow hover:bg-blue-700">
                             <i class="fa-solid fa-file-pdf mr-2"></i> บันทึก PDF / พิมพ์
                         </button>
                     </div>
                 </div>
 
-                <div id="printableStock" class="bg-white p-6 rounded-xl shadow border border-gray-200">
+                <div id="printableStock" class="bg-white p-6 rounded-xl shadow border border-gray-200 hidden">
                     <div class="text-center mb-4 pb-2 border-b-2 border-gray-800">
                         <h2 class="text-2xl font-bold" id="stockReportTitle">รายงานสถานะคลังยา</h2>
                         <h3 class="text-lg">ณัชชาการพยาบาลและการผดุงครรภ์</h3>
@@ -335,10 +402,13 @@
         const supabaseClient = window.supabase.createClient(SB_URL, SB_KEY);
 
         let currentPatientId_Treatment = null;
+        let currentPatientName_Treatment = ''; // เก็บชื่อเพื่อแสดงใน Label ตอนบันทึก
+        let currentPatientHistoryVisits = []; 
         let allMedsData = []; 
         let currentUserRole = null;
+        let actionAfterLabelModalClose = 'none'; // ใช้เช็คว่าปิด Modal แล้วต้องทำอะไรต่อ
 
-        // ================= ระบบ Login แบบง่าย =================
+        // ================= ระบบ Login =================
         function handleLogin() {
             const user = document.getElementById('loginUser').value.trim().toLowerCase();
             const pass = document.getElementById('loginPass').value.trim();
@@ -382,7 +452,7 @@
             document.getElementById('loginScreen').classList.remove('hidden', 'opacity-0', 'pointer-events-none');
         }
 
-        // ================= Utilities =================
+        // ================= Utilities (จัดการการพิมพ์) =================
         function switchTab(tabId) {
             ['register', 'treatment', 'history', 'stock'].forEach(id => {
                 document.getElementById('tab-' + id).classList.add('hidden');
@@ -395,10 +465,35 @@
             if(tabId === 'stock') fetchStockData();
         }
 
-        function printArea(areaId) {
-            document.getElementById('printableArea').classList.remove('printable-active');
-            document.getElementById('printableStock').classList.remove('printable-active');
-            document.getElementById(areaId).classList.add('printable-active');
+        function setPrintPageSize(type) {
+            let styleId = 'dynamic-print-size';
+            let styleEl = document.getElementById(styleId);
+            if (!styleEl) {
+                styleEl = document.createElement('style');
+                styleEl.id = styleId;
+                document.head.appendChild(styleEl);
+            }
+            
+            if (type === 'label') {
+                styleEl.innerHTML = `@media print { @page { size: 7cm 4cm; margin: 0; } }`;
+            } else {
+                styleEl.innerHTML = `@media print { @page { size: A4; margin: 10mm; } }`;
+            }
+        }
+
+        function printArea(areaId, type = 'a4') {
+            setPrintPageSize(type); 
+
+            document.getElementById('printableArea').classList.remove('printable-active', 'print-a4', 'print-label');
+            document.getElementById('printableStock').classList.remove('printable-active', 'print-a4', 'print-label');
+            
+            const target = document.getElementById(areaId);
+            target.classList.add('printable-active', `print-${type}`);
+            
+            if (type === 'label') {
+                closeLabelPreview(); 
+            }
+
             window.print();
         }
 
@@ -507,7 +602,7 @@
             }
         }
 
-        // ================= บันทึกการรักษา =================
+        // ================= บันทึกการรักษา & ป๊อปอัปฉลาก =================
         async function loadMedsForTreatment() {
             const { data } = await supabaseClient.from('medications').select('*').order('name');
             const select = document.getElementById('treatMed');
@@ -519,6 +614,8 @@
                     let opt = document.createElement('option');
                     opt.value = med.id;
                     opt.setAttribute('data-name', med.name);
+                    opt.setAttribute('data-props', med.properties || ''); // ดึงสรรพคุณมาซ่อนไว้
+                    opt.setAttribute('data-warn', med.warnings || '');   // ดึงคำเตือนมาซ่อนไว้
                     opt.innerHTML = `${med.name} - คงเหลือ: ${med.stock_qty || 0}`;
                     select.appendChild(opt);
                 });
@@ -535,6 +632,7 @@
 
             if (data) {
                 currentPatientId_Treatment = data.id;
+                currentPatientName_Treatment = data.full_name; // เก็บชื่อไว้พิมพ์ฉลาก
                 infoDiv.innerHTML = `
                     <p class="text-lg"><b>ชื่อ-สกุล:</b> ${data.full_name} <span class="ml-4 text-gray-500 text-sm">HN: ${data.hn} | บัตร: ${data.id_card}</span></p>
                     <p class="mt-1 text-orange-600"><b>โรคประจำตัว:</b> ${data.chronic_diseases || '-'}</p>
@@ -558,7 +656,13 @@
             const diag = document.getElementById('treatDiag').value.trim();
             const medSelect = document.getElementById('treatMed');
             const medId = medSelect.value;
-            const medName = medId ? medSelect.options[medSelect.selectedIndex].getAttribute('data-name') : null;
+            
+            // ดึงข้อมูลยาออกมา
+            const selectedOption = medId ? medSelect.options[medSelect.selectedIndex] : null;
+            const medName = selectedOption ? selectedOption.getAttribute('data-name') : null;
+            const medProps = selectedOption ? selectedOption.getAttribute('data-props') : null;
+            const medWarn = selectedOption ? selectedOption.getAttribute('data-warn') : null;
+
             const qty = parseInt(document.getElementById('treatQty').value) || 0;
             const usage = document.getElementById('treatUsage').value.trim();
 
@@ -566,6 +670,7 @@
             if(!visitDate) return alert("กรุณาระบุวันที่เข้ารับการรักษา");
 
             try {
+                // บันทึกรวมทั้งสรรพคุณและคำเตือน
                 const visitData = {
                     patient_id: currentPatientId_Treatment,
                     visit_date: visitDate, 
@@ -578,7 +683,9 @@
                     temperature: document.getElementById('v_temp').value || null,
                     med_name: medName,
                     med_qty: qty,
-                    med_usage: usage
+                    med_usage: usage,
+                    med_properties: medProps,
+                    med_warnings: medWarn
                 };
 
                 const { error: visitErr } = await supabaseClient.from('visits').insert([visitData]);
@@ -593,13 +700,69 @@
                 }
 
                 alert("บันทึกการรักษาเรียบร้อยแล้ว");
-                switchTab('register'); 
+                
+                // ตรวจสอบว่ามียาไหม ถ้ามีให้เด้งป๊อปอัปฉลากยาขึ้นมาทันที
+                if (medId && qty > 0) {
+                    showLabelPreviewDirect(currentPatientName_Treatment, visitDate, medName, usage, qty, medProps, medWarn);
+                    actionAfterLabelModalClose = 'go_register'; // แจ้งให้รู้ว่าปิดแล้วต้องไปหน้าหลัก
+                } else {
+                    switchTab('register'); 
+                }
+                
             } catch (err) {
                 alert("เกิดข้อผิดพลาดในการบันทึก: " + err.message);
             }
         }
 
-        // ================= ประวัติ OPD Card (อัปเดตให้แสดง BP ครบถ้วน) =================
+        // ================= จัดการแสดงผลหน้าต่าง Preview ฉลาก =================
+        // ดึงจากค่าโดยตรง (ใช้หลังจากกดบันทึกการรักษา)
+        function showLabelPreviewDirect(pName, pDate, mName, mUsage, mQty, mProps, mWarn) {
+            const dateStr = formatDateThai(pDate);
+
+            // ใส่ข้อมูลให้ Preview
+            document.getElementById('lblPrevName').innerText = pName;
+            document.getElementById('lblPrevDate').innerText = dateStr;
+            document.getElementById('lblPrevMed').innerText = mName;
+            document.getElementById('lblPrevUsage').innerText = mUsage || '-';
+            document.getElementById('lblPrevProps').innerText = mProps ? `สรรพคุณ: ${mProps}` : '';
+            document.getElementById('lblPrevWarn').innerText = mWarn ? `คำเตือน: ${mWarn}` : '';
+            document.getElementById('lblPrevQty').innerText = mQty;
+
+            // ใส่ข้อมูลให้ฝั่ง Print จริง
+            document.getElementById('lblPrintName').innerText = pName;
+            document.getElementById('lblPrintDate').innerText = dateStr;
+            document.getElementById('lblPrintMed').innerText = mName;
+            document.getElementById('lblPrintUsage').innerText = mUsage || '-';
+            document.getElementById('lblPrintProps').innerText = mProps ? `สรรพคุณ: ${mProps}` : '';
+            document.getElementById('lblPrintWarn').innerText = mWarn ? `คำเตือน: ${mWarn}` : '';
+            document.getElementById('lblPrintQty').innerText = mQty;
+
+            // เปลี่ยนข้อความปุ่มปิด
+            document.getElementById('btnCloseLabel').innerText = 'เสร็จสิ้น (กลับหน้าแรก)';
+            
+            document.getElementById('labelPreviewModal').classList.remove('hidden');
+        }
+
+        // ดึงจากประวัติเก่า (ใช้ในหน้า OPD Card)
+        function showLabelPreviewFromHistory(index) {
+            const v = currentPatientHistoryVisits[index];
+            if (!v) return;
+            
+            actionAfterLabelModalClose = 'none'; // ปิดแล้วอยู่หน้าเดิม
+            document.getElementById('btnCloseLabel').innerText = 'ยกเลิก';
+            showLabelPreviewDirect(currentPatientName, v.visit_date, v.med_name, v.med_usage, v.med_qty, v.med_properties, v.med_warnings);
+        }
+
+        // เมื่อกดปิดหน้าต่าง Preview
+        function closeLabelPreview() {
+            document.getElementById('labelPreviewModal').classList.add('hidden');
+            if (actionAfterLabelModalClose === 'go_register') {
+                switchTab('register');
+                actionAfterLabelModalClose = 'none';
+            }
+        }
+
+        // ================= ประวัติ OPD Card =================
         async function findPatientHistory() {
             const keyword = document.getElementById('histSearchHN').value.trim();
             if(!keyword) return;
@@ -612,6 +775,8 @@
                 return;
             }
 
+            currentPatientName = patient.full_name;
+
             document.getElementById('histPatientDetails').innerHTML = `
                 <p><b>ชื่อ-สกุล:</b> ${patient.full_name}</p>
                 <p><b>HN:</b> ${patient.hn} <span class="ml-4"><b>เลขบัตรฯ:</b> ${patient.id_card}</span></p>
@@ -622,16 +787,16 @@
             `;
 
             const { data: visits } = await supabaseClient.from('visits').select('*').eq('patient_id', patient.id).order('visit_date', { ascending: false });
+            currentPatientHistoryVisits = visits || [];
+            
             const tbody = document.getElementById('histTableBody');
             tbody.innerHTML = '';
 
-            if(visits && visits.length > 0) {
-                visits.forEach(v => {
-                    // จัดการแสดงผล Vitals ให้โชว์หัวข้อเสมอ
+            if(currentPatientHistoryVisits.length > 0) {
+                currentPatientHistoryVisits.forEach((v, index) => {
                     let vitalsHtml = `<div class="text-sm text-gray-800 space-y-1">`;
                     vitalsHtml += `W: ${v.weight || '-'} / H: ${v.height || '-'}<br>`;
                     
-                    // เช็คและไฮไลท์ความดัน (BP) ถ้าสูงเกินเกณฑ์
                     let bpText = `BP: ${v.bp_sys || '-'} / ${v.bp_dia || '-'}`;
                     if (v.bp_sys >= 140 || v.bp_dia >= 90) {
                         vitalsHtml += `<span class="text-red-600 font-bold">${bpText}</span><br>`;
@@ -646,7 +811,12 @@
                     let medHtml = '-';
                     if (v.med_name && v.med_qty) {
                         medHtml = `<span class="font-semibold text-emerald-800">${v.med_name}</span> (จำนวน: ${v.med_qty})`;
-                        if (v.med_usage) medHtml += `<br><span class="text-xs text-gray-600">วิธีใช้: ${v.med_usage}</span>`;
+                        if (v.med_usage) medHtml += `<br><span class="text-xs text-gray-600 block mt-1">วิธีใช้: ${v.med_usage}</span>`;
+                        // แสดงสรรพคุณ คำเตือนในตารางด้วยเล็กน้อย
+                        if (v.med_properties) medHtml += `<span class="text-xs text-blue-600 block leading-tight mt-0.5">สรรพคุณ: ${v.med_properties}</span>`;
+                        if (v.med_warnings) medHtml += `<span class="text-xs text-red-600 block leading-tight font-bold mt-0.5">คำเตือน: ${v.med_warnings}</span>`;
+                        
+                        medHtml += `<div class="mt-3 print-hide"><button onclick="showLabelPreviewFromHistory(${index})" class="bg-blue-50 text-blue-700 px-3 py-1.5 rounded-lg text-xs font-bold hover:bg-blue-100 border border-blue-200 transition shadow-sm"><i class="fa-solid fa-tag mr-1"></i> พิมพ์ฉลาก</button></div>`;
                     }
 
                     tbody.innerHTML += `
@@ -713,15 +883,25 @@
             const qty = parseInt(document.getElementById('stockQty').value) || 0;
             const min = parseInt(document.getElementById('stockMin').value) || 10;
             const exp = document.getElementById('stockExp').value;
+            const props = document.getElementById('stockProps').value.trim();
+            const warn = document.getElementById('stockWarn').value.trim();
 
             if(!name) return alert('กรุณาระบุชื่อยา');
 
-            const { error } = await supabaseClient.from('medications').insert([{ name: name, stock_qty: qty, min_stock: min, expiry_date: exp || null }]);
+            // เพิ่มสรรพคุณและคำเตือนตอนบันทึกยาใหม่
+            const { error } = await supabaseClient.from('medications').insert([{ 
+                name: name, 
+                stock_qty: qty, 
+                min_stock: min, 
+                expiry_date: exp || null,
+                properties: props || null,
+                warnings: warn || null
+            }]);
 
             if(error) alert('เกิดข้อผิดพลาด: ' + error.message);
             else {
                 alert('เพิ่มรายการยาเรียบร้อยแล้ว');
-                ['stockName', 'stockQty', 'stockExp'].forEach(id => document.getElementById(id).value = '');
+                ['stockName', 'stockQty', 'stockExp', 'stockProps', 'stockWarn'].forEach(id => document.getElementById(id).value = '');
                 fetchStockData(); 
             }
         }
