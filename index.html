@@ -73,7 +73,7 @@
                 </button>
                 
                 <div id="menu-stock-divider" class="border-t border-emerald-600 my-2 pt-2"></div>
-                <!-- ปุ่มคลังยา (จะซ่อนถ้าเป็น Nurse) -->
+                <!-- ปุ่มคลังยา -->
                 <button onclick="switchTab('stock')" id="btn-stock" class="w-full flex items-center space-x-3 p-3 rounded-lg hover:bg-emerald-700 transition text-left">
                     <i class="fa-solid fa-boxes-stacked w-5 text-center"></i><span>คลังยา (Stock)</span>
                 </button>
@@ -105,7 +105,6 @@
                         <div class="bg-emerald-50 p-4 rounded-lg border border-emerald-200">
                             <label class="block font-semibold mb-2">ค้นหาประวัติคนไข้</label>
                             <div class="flex space-x-2">
-                                <!-- อัปเดต Placeholder ให้อธิบายชัดเจนว่าค้นด้วยชื่อหรือนามสกุลได้ -->
                                 <input type="text" id="oldPatientSearch" class="flex-1 border p-2 rounded focus:ring focus:ring-emerald-200" placeholder="ระบุ HN, ชื่อ, นามสกุล หรือ เลขบัตรประชาชน...">
                                 <button onclick="searchOldPatient()" class="bg-emerald-700 text-white px-6 py-2 rounded hover:bg-emerald-800 shadow"><i class="fa-solid fa-search"></i> ค้นหา</button>
                             </div>
@@ -167,7 +166,6 @@
 
                     <div id="treatFormArea" class="hidden opacity-50 pointer-events-none transition-all duration-300">
                         
-                        <!-- วันที่เข้ารับการรักษา (เพิ่มใหม่) -->
                         <div class="mb-4">
                             <label class="block font-semibold mb-1 text-gray-800"><i class="fa-regular fa-calendar-check mr-1"></i> วันที่เข้ารับการรักษา</label>
                             <input type="date" id="treatDate" class="w-48 border p-2 rounded bg-gray-50 focus:ring focus:ring-emerald-200">
@@ -188,7 +186,6 @@
                         <label class="block font-semibold mb-1">การวินิจฉัย / อาการสำคัญ (Diagnosis/CC) <span class="text-red-500">*</span></label>
                         <textarea id="treatDiag" class="w-full border p-2 rounded h-24 mb-4 focus:ring focus:ring-emerald-200" placeholder="ระบุอาการและผลการวินิจฉัย..."></textarea>
                         
-                        <!-- การจ่ายยา (อัปเดตเพิ่มวิธีใช้) -->
                         <div class="bg-gray-50 p-4 rounded-lg border border-gray-200 mb-6">
                             <h3 class="font-bold text-gray-700 mb-3"><i class="fa-solid fa-pills mr-1"></i> การจ่ายยา</h3>
                             <div class="grid grid-cols-1 md:grid-cols-4 gap-4 mb-2">
@@ -245,7 +242,7 @@
                         <thead>
                             <tr class="bg-gray-100">
                                 <th class="border border-gray-400 p-2 w-28 text-center">วันที่</th>
-                                <th class="border border-gray-400 p-2 text-center w-32">Vitals</th>
+                                <th class="border border-gray-400 p-2 w-40 text-left">Vitals</th>
                                 <th class="border border-gray-400 p-2">อาการและการวินิจฉัย (CC/Dx)</th>
                                 <th class="border border-gray-400 p-2 w-48">รายการยาที่ได้รับ</th>
                             </tr>
@@ -339,15 +336,14 @@
 
         let currentPatientId_Treatment = null;
         let allMedsData = []; 
-        let currentUserRole = null; // เก็บสิทธิ์ผู้ใช้
+        let currentUserRole = null;
 
-        // ================= ระบบ Login แบบง่าย (Front-end Demo) =================
+        // ================= ระบบ Login แบบง่าย =================
         function handleLogin() {
             const user = document.getElementById('loginUser').value.trim().toLowerCase();
             const pass = document.getElementById('loginPass').value.trim();
             const errorMsg = document.getElementById('loginError');
 
-            // ตรวจสอบรหัสผ่าน (สามารถเปลี่ยนรหัสได้ตรงนี้)
             if (user === 'admin' && pass === '123') {
                 loginSuccess('Admin', 'ผู้ดูแลระบบ');
             } else if (user === 'nurse' && pass === '123') {
@@ -366,7 +362,6 @@
                 document.getElementById('mainApp').classList.remove('hidden');
             }, 300);
 
-            // จัดการสิทธิ์การมองเห็นเมนู
             if (role === 'Nurse') {
                 document.getElementById('btn-stock').style.display = 'none';
                 document.getElementById('menu-stock-divider').style.display = 'none';
@@ -374,8 +369,6 @@
                 document.getElementById('btn-stock').style.display = 'flex';
                 document.getElementById('menu-stock-divider').style.display = 'block';
             }
-            
-            // เริ่มต้นหน้าแรก
             switchTab('register');
         }
 
@@ -415,7 +408,6 @@
             return date.toLocaleDateString('th-TH', { year: 'numeric', month: 'short', day: 'numeric' });
         }
 
-        // เซ็ตวันที่ปัจจุบันเป็นค่าเริ่มต้นให้ Input Date
         function getTodayDateString() {
             const tzoffset = (new Date()).getTimezoneOffset() * 60000;
             return (new Date(Date.now() - tzoffset)).toISOString().split('T')[0];
@@ -446,7 +438,6 @@
             const keyword = document.getElementById('oldPatientSearch').value.trim();
             if(!keyword) return alert('กรุณาระบุข้อมูลเพื่อค้นหา');
 
-            // ใช้ ilike กับ full_name จะสามารถค้นหาได้ทั้ง ชื่อ หรือ นามสกุล อย่างใดอย่างหนึ่ง
             const { data, error } = await supabaseClient.from('patients')
                 .select('*')
                 .or(`hn.ilike.%${keyword}%,id_card.eq.${keyword},full_name.ilike.%${keyword}%`)
@@ -521,15 +512,13 @@
             const { data } = await supabaseClient.from('medications').select('*').order('name');
             const select = document.getElementById('treatMed');
             select.innerHTML = '<option value="">-- ไม่จ่ายยา (ตรวจอย่างเดียว) --</option>';
-            
-            // ตั้งค่าวันที่เป็นวันนี้
             document.getElementById('treatDate').value = getTodayDateString();
 
             if(data) {
                 data.forEach(med => {
                     let opt = document.createElement('option');
                     opt.value = med.id;
-                    opt.setAttribute('data-name', med.name); // เก็บชื่อยาไว้ใช้บันทึกลงประวัติ
+                    opt.setAttribute('data-name', med.name);
                     opt.innerHTML = `${med.name} - คงเหลือ: ${med.stock_qty || 0}`;
                     select.appendChild(opt);
                 });
@@ -553,7 +542,6 @@
                 `;
                 infoDiv.classList.remove('hidden');
                 formArea.classList.remove('opacity-50', 'pointer-events-none', 'hidden');
-                // Clear Form
                 ['v_weight', 'v_height', 'v_bps', 'v_bpd', 'v_pulse', 'v_temp', 'treatDiag', 'treatQty', 'treatUsage'].forEach(id => document.getElementById(id).value = '');
             } else {
                 currentPatientId_Treatment = null;
@@ -578,7 +566,6 @@
             if(!visitDate) return alert("กรุณาระบุวันที่เข้ารับการรักษา");
 
             try {
-                // บันทึกรวมข้อมูลยาและวันที่
                 const visitData = {
                     patient_id: currentPatientId_Treatment,
                     visit_date: visitDate, 
@@ -612,7 +599,7 @@
             }
         }
 
-        // ================= ประวัติ OPD Card =================
+        // ================= ประวัติ OPD Card (อัปเดตให้แสดง BP ครบถ้วน) =================
         async function findPatientHistory() {
             const keyword = document.getElementById('histSearchHN').value.trim();
             if(!keyword) return;
@@ -640,14 +627,22 @@
 
             if(visits && visits.length > 0) {
                 visits.forEach(v => {
-                    let vitalsHtml = `<div class="text-xs text-gray-700 space-y-1">`;
-                    if(v.weight || v.height) vitalsHtml += `W: ${v.weight||'-'} / H: ${v.height||'-'}<br>`;
-                    if(v.bp_sys && v.bp_dia) vitalsHtml += `<span class="text-red-700">BP: ${v.bp_sys}/${v.bp_dia}</span><br>`;
-                    if(v.pulse) vitalsHtml += `P: ${v.pulse}<br>`;
-                    if(v.temperature) vitalsHtml += `T: ${v.temperature}`;
+                    // จัดการแสดงผล Vitals ให้โชว์หัวข้อเสมอ
+                    let vitalsHtml = `<div class="text-sm text-gray-800 space-y-1">`;
+                    vitalsHtml += `W: ${v.weight || '-'} / H: ${v.height || '-'}<br>`;
+                    
+                    // เช็คและไฮไลท์ความดัน (BP) ถ้าสูงเกินเกณฑ์
+                    let bpText = `BP: ${v.bp_sys || '-'} / ${v.bp_dia || '-'}`;
+                    if (v.bp_sys >= 140 || v.bp_dia >= 90) {
+                        vitalsHtml += `<span class="text-red-600 font-bold">${bpText}</span><br>`;
+                    } else {
+                        vitalsHtml += `${bpText}<br>`;
+                    }
+                    
+                    vitalsHtml += `P: ${v.pulse || '-'}<br>`;
+                    vitalsHtml += `T: ${v.temperature || '-'}`;
                     vitalsHtml += `</div>`;
 
-                    // แสดงรายการยาและวิธีใช้
                     let medHtml = '-';
                     if (v.med_name && v.med_qty) {
                         medHtml = `<span class="font-semibold text-emerald-800">${v.med_name}</span> (จำนวน: ${v.med_qty})`;
@@ -657,7 +652,7 @@
                     tbody.innerHTML += `
                         <tr>
                             <td class="border border-gray-400 p-2 text-center align-top whitespace-nowrap">${formatDateThai(v.visit_date)}</td>
-                            <td class="border border-gray-400 p-2 align-top">${vitalsHtml === '<div class="text-xs text-gray-700 space-y-1"></div>' ? '-' : vitalsHtml}</td>
+                            <td class="border border-gray-400 p-2 align-top">${vitalsHtml}</td>
                             <td class="border border-gray-400 p-2 align-top break-words whitespace-pre-line">${v.diagnosis}</td>
                             <td class="border border-gray-400 p-2 align-top">${medHtml}</td>
                         </tr>
